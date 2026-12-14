@@ -67,6 +67,19 @@ impl ConflictManager {
             Bound::Unbounded => Bound::Unbounded,
         };
 
+        // Empty or inverted bounds match no keys and would panic in BTreeSet::range.
+        match (&start, &end) {
+            (Bound::Included(s), Bound::Included(e)) if s > e => return,
+            (Bound::Included(s), Bound::Excluded(e))
+            | (Bound::Excluded(s), Bound::Included(e))
+            | (Bound::Excluded(s), Bound::Excluded(e))
+                if s >= e =>
+            {
+                return;
+            }
+            _ => {}
+        }
+
         let read = if start == Bound::Unbounded && end == Bound::Unbounded {
             Read::All
         } else {
